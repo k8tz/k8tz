@@ -159,6 +159,7 @@ Supported controller owner chains are `ReplicaSet` -> `Deployment`, `Job` -> `Cr
 ## Roadmap
 
 - [X] Support `StatefulSet` injection
+- [X] Support `DaemonSet` injection
 - [X] Support `CronJob` injection
 - [X] Better way to lookup pod owner annotations
 - [X] Test and document installation on OpenShift
