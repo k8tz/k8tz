@@ -178,6 +178,8 @@ func parseTypeMetaSkeleton(data []byte) (interface{}, error) {
 	switch metainfo.Kind {
 	case "CronJob":
 		return &batchv1.CronJob{}, nil
+	case "DaemonSet":
+		return &appsv1.DaemonSet{}, nil
 	case "StatefulSet":
 		return &appsv1.StatefulSet{}, nil
 	case "Deployment":

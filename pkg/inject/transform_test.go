@@ -12,6 +12,7 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/yaml"
 )
 
 func TestTransformer_Transform(t *testing.T) {
@@ -515,4 +516,49 @@ func compareGolden(hyp string, goldenFile string) (err error) {
 	}
 
 	return nil
+}
+
+func TestTransformDaemonSet(t *testing.T) {
+	input := `apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+spec:
+  selector:
+    matchLabels:
+      app: agent
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      containers:
+      - name: agent
+        image: agent:latest
+`
+	var out bytes.Buffer
+	tr := Transformer{
+		PatchGenerator: PatchGenerator{
+			Strategy:       HostPathInjectionStrategy,
+			Timezone:       "Asia/Jerusalem",
+			HostPathPrefix: "/usr/share/zoneinfo",
+			LocalTimePath:  "/etc/localtime",
+		},
+		Inputs: Inputs{{Reader: bytes.NewBufferString(input)}},
+		Output: &out,
+	}
+	if err := tr.Transform(); err != nil {
+		t.Fatal(err)
+	}
+	var ds appsv1.DaemonSet
+	if err := yaml.Unmarshal(out.Bytes(), &ds); err != nil {
+		t.Fatal(err)
+	}
+	if !isObjectInjected(&ds.ObjectMeta) || !isObjectInjected(&ds.Spec.Template.ObjectMeta) {
+		t.Errorf("expected injection annotations on the DaemonSet and its pod template")
+	}
+	env := ds.Spec.Template.Spec.Containers[0].Env
+	if len(env) != 1 || env[0].Name != "TZ" || env[0].Value != "Asia/Jerusalem" {
+		t.Errorf("unexpected container environment: %v", env)
+	}
 }
